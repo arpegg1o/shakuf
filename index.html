@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>שקוף · מדווחים על מוצרים ללא תג מחיר</title>
+  <meta name="description" content="פלטפורמה אזרחית לדיווח אנונימי ופשוט על מוצרים ללא סימון מחיר, ואיחוד הדיווחים לתיק מרוכז לרשות להגנת הצרכן." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2310b981'/><path d='M18 34l10 10 18-22' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a href="#top" class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span>שקוף</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#how">איך זה עובד</a>
+      <a href="#report">דיווח</a>
+      <a href="#dashboard">לוח בקרה</a>
+      <a href="#case">התיק המרוכז</a>
+      <a href="#why">למה זה חשוב</a>
+    </nav>
+    <a href="#report" class="btn btn-primary btn-sm">דווחו עכשיו</a>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-text">
+        <div class="pill"><span class="dot"></span> פרויקט אזרחי · הערכה חלופית באזרחות</div>
+        <h1>ראיתם מוצר <span class="strike">₪??</span><br/><span class="grad">בלי תג מחיר?</span></h1>
+        <p class="lead">צלמו, סמנו את החנות, שלחו. <b>בלי תעודת זהות, בלי כתובת, בלי טפסים.</b>
+          אנחנו מאחדים את כל הדיווחים לתיק אחד מסודר ומעבירים אותו לרשות להגנת הצרכן.</p>
+        <div class="hero-cta">
+          <a href="#report" class="btn btn-primary btn-lg">📸 דווחו תוך 30 שניות</a>
+          <a href="#dashboard" class="btn btn-ghost btn-lg">צפו בלוח הבקרה</a>
+        </div>
+        <div class="hero-trust">
+          <div><b>0</b> פרטים אישיים</div>
+          <div><b>30 שנ׳</b> לדיווח</div>
+          <div><b>1</b> תיק מרוכז לרשות</div>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="ps-head">
+              <span class="ps-title">דיווח חדש</span>
+              <span class="ps-badge">אנונימי</span>
+            </div>
+            <div class="ps-shelf">
+              <div class="shelf-row">
+                <div class="prod p1"></div><div class="prod p2"></div><div class="prod p3"></div>
+              </div>
+              <div class="shelf-board">
+                <span class="tag ok">₪12.90</span>
+                <span class="tag missing">?</span>
+                <span class="tag ok">₪8.50</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="focus-box"></div>
+            </div>
+            <div class="ps-field"><span>📍</span> רמי לוי · רחובות, הרצל 120</div>
+            <div class="ps-field"><span>🏷️</span> אין מחיר על המוצר / המדף</div>
+            <div class="ps-send">שליחה ✓</div>
+          </div>
+        </div>
+        <div class="float-card fc1"><span class="fc-ic">🔁</span><div><b>דיווח כפול זוהה</b><small>אוחד לתיק קיים · 4 אישורים</small></div></div>
+        <div class="float-card fc2"><span class="fc-ic">📁</span><div><b>תיק #2026-117</b><small>מוכן להעברה לרשות</small></div></div>
+      </div>
+    </section>
+
+    <!-- TICKER -->
+    <div class="ticker" aria-label="נתונים">
+      <div class="ticker-track" id="ticker"></div>
+    </div>
+
+    <!-- PROBLEM STATS -->
+    <section class="section" id="why">
+      <div class="section-head">
+        <span class="eyebrow">הבעיה</span>
+        <h2>החוק קיים. <span class="grad">האכיפה לא.</span></h2>
+        <p>סעיף 17ב׳ לחוק הגנת הצרכן, התשמ״א-1981, מחייב לסמן את המחיר המלא על כל מוצר במקום הנראה לעין. בפועל, לפי דו״ח מבקר המדינה (יוני 2026):</p>
+      </div>
+      <div class="stats">
+        <div class="stat big">
+          <div class="ratio">
+            <div><span class="num" data-count="8">0</span><small>מפקחים בשטח</small></div>
+            <div class="vs">מול</div>
+            <div><span class="num" data-count="680000" data-sep="1">0</span><small>עוסקים</small></div>
+          </div>
+          <div class="ratio-bar"><span style="--w:.6%"></span></div>
+          <p>מפקח אחד לכל <b>85,000</b> בתי עסק</p>
+        </div>
+        <div class="stat"><span class="num" data-count="100" data-suffix="%">0</span><p>מהסניפים שנבדקו נמצאו עם הפרות</p></div>
+        <div class="stat"><span class="num" data-count="37" data-suffix="%">0</span><p>מהסניפים: הפרות של אי-סימון מחירים</p></div>
+        <div class="stat"><span class="num" data-count="48" data-prefix="↓" data-suffix="%">0</span><p>ירידה בהיקף העיצומים (2023→2024)</p></div>
+        <div class="stat"><span class="num" data-count="17" data-prefix="−">0</span><p>תקנים ברשות להגנת הצרכן שבוטלו</p></div>
+      </div>
+
+      <div class="survey">
+        <div class="survey-head">
+          <h3>מה גילינו בשאלון שלנו</h3>
+          <span class="muted">62 משיבים</span>
+        </div>
+        <div class="bars" id="surveyBars"></div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+      <div class="section-head">
+        <span class="eyebrow">הפתרון</span>
+        <h2>דיווח פשוט. <span class="grad">תיק אחד מרוכז.</span></h2>
+        <p>הדיווח ישירות לרשות דורש תעודת זהות, כתובת ופרטים רבים, ולכן רוב האנשים מוותרים. 72.6% מהמשיבים בשאלון שלנו אמרו שהיו מדווחים אם התהליך היה פחות בירוקרטי.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-n">1</div><div class="step-ic">📸</div><h3>מצלמים</h3><p>תמונה של המוצר או המדף הלא מסומן, ישר מהטלפון.</p></div>
+        <div class="step"><div class="step-n">2</div><div class="step-ic">📍</div><h3>מסמנים חנות</h3><p>רשת וכתובת הסניף, או מיקום אוטומטי בלחיצה.</p></div>
+        <div class="step"><div class="step-n">3</div><div class="step-ic">🔁</div><h3>מאחדים כפילויות</h3><p>דיווחים על אותו סניף ומוצר מתאחדים לתיק אחד. פחות עומס על הרשות.</p></div>
+        <div class="step"><div class="step-n">4</div><div class="step-ic">📁</div><h3>מעבירים לרשות</h3><p>אנחנו מגישים לרשות להגנת הצרכן תיק מסודר, מקובץ לפי סניפים.</p></div>
+      </div>
+    </section>
+
+    <!-- REPORT FORM -->
+    <section class="section" id="report">
+      <div class="report-wrap">
+        <div class="report-side">
+          <span class="eyebrow">דיווח</span>
+          <h2>דווחו על<br/><span class="grad">מוצר לא מסומן</span></h2>
+          <p>לא נבקש שם, תעודת זהות, טלפון או כתובת מגורים. רק את מה שצריך כדי שהרשות תוכל לאכוף.</p>
+          <ul class="checks">
+            <li>אנונימי לחלוטין</li>
+            <li>זיהוי אוטומטי של דיווחים כפולים</li>
+            <li>מתווסף מיד לתיק המרוכז</li>
+          </ul>
+          <div class="privacy-note">🔒 הנתונים בגרסה זו נשמרים במכשיר שלכם בלבד (localStorage) ומשמשים להדגמה.</div>
+        </div>
+
+        <form class="card form" id="reportForm" novalidate>
+          <div class="dropzone" id="dropzone" tabindex="0">
+            <input type="file" id="photo" accept="image/*" capture="environment" hidden />
+            <div class="dz-empty" id="dzEmpty">
+              <div class="dz-ic">📷</div>
+              <b>צלמו או גררו תמונה לכאן</b>
+              <small>JPG / PNG · התמונה נדחסת אוטומטית</small>
+            </div>
+            <img id="dzPreview" alt="" hidden />
+            <button type="button" class="dz-clear" id="dzClear" hidden aria-label="הסרת תמונה">✕</button>
+          </div>
+
+          <div class="row">
+            <label class="field">
+              <span>רשת</span>
+              <select id="chain" required>
+                <option value="" disabled selected>בחרו רשת…</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>עיר</span>
+              <input id="city" list="cities" placeholder="למשל: רחובות" required />
+              <datalist id="cities"></datalist>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>כתובת הסניף</span>
+            <div class="with-btn">
+              <input id="address" placeholder="רחוב ומספר" required />
+              <button type="button" class="btn btn-ghost btn-sm" id="geoBtn">📍 המיקום שלי</button>
+            </div>
+          </label>
+
+          <label class="field">
+            <span>שם המוצר</span>
+            <input id="product" placeholder="למשל: חלב 3% 1 ליטר" required />
+          </label>
+
+          <div class="field">
+            <span>סוג ההפרה</span>
+            <div class="chips" id="violation">
+              <label><input type="radio" name="v" value="none" checked /><span>אין מחיר בכלל</span></label>
+              <label><input type="radio" name="v" value="hidden" /><span>מחיר לא נראה לעין</span></label>
+              <label><input type="radio" name="v" value="mismatch" /><span>פער מדף / קופה</span></label>
+              <label><input type="radio" name="v" value="partial" /><span>מחיר חלקי (ללא מחיר ליחידה)</span></label>
+            </div>
+          </div>
+
+          <div class="row" id="mismatchRow" hidden>
+            <label class="field"><span>מחיר במדף (₪)</span><input id="shelfPrice" type="number" step="0.01" min="0" /></label>
+            <label class="field"><span>מחיר בקופה (₪)</span><input id="checkoutPrice" type="number" step="0.01" min="0" /></label>
+          </div>
+
+          <div class="form-err" id="formErr" hidden></div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="submitBtn">שליחת דיווח אנונימי</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section class="section" id="dashboard">
+      <div class="section-head">
+        <span class="eyebrow">לוח בקרה</span>
+        <h2>מה קורה <span class="grad">בשטח</span></h2>
+        <p>כל דיווח מופיע כאן מיד. דיווחים על אותו סניף ואותו מוצר מתאחדים, כך שהרשות מקבלת כל הפרה פעם אחת עם מספר האישורים שלה.</p>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><small>דיווחים שהתקבלו</small><b id="kTotal">0</b></div>
+        <div class="kpi"><small>הפרות ייחודיות</small><b id="kUnique">0</b></div>
+        <div class="kpi accent"><small>כפילויות שנחסכו מהרשות</small><b id="kDupes">0</b></div>
+        <div class="kpi"><small>סניפים מדווחים</small><b id="kStores">0</b></div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card map-card">
+          <div class="card-head"><h3>מפת הפרות</h3><span class="live"><span class="dot"></span> חי</span></div>
+          <div id="map"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>לפי רשת</h3></div>
+          <div class="hbars" id="chainBars"></div>
+          <div class="card-head mt"><h3>לפי סוג הפרה</h3></div>
+          <div class="donut-wrap">
+            <svg viewBox="0 0 42 42" class="donut" id="donut"></svg>
+            <ul class="legend" id="legend"></ul>
+          </div>
+        </div>
+        <div class="card feed-card">
+          <div class="card-head"><h3>דיווחים אחרונים</h3></div>
+          <ul class="feed" id="feed"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- CASE FILE -->
+    <section class="section" id="case">
+      <div class="section-head">
+        <span class="eyebrow">התיק המרוכז</span>
+        <h2>מוכן <span class="grad">להגשה לרשות</span></h2>
+        <p>התיק נבנה אוטומטית מכל הדיווחים, מקובץ לפי סניף וממוין לפי חומרה. אפשר לייצא ל-PDF או ל-CSV ולצרף לפנייה הרשמית.</p>
+      </div>
+      <div class="case-actions">
+        <button class="btn btn-primary" id="printBtn">🖨️ ייצוא תיק ל-PDF</button>
+        <button class="btn btn-ghost" id="csvBtn">⬇️ הורדת CSV</button>
+        <button class="btn btn-ghost" id="mailBtn">✉️ טיוטת פנייה לרשות</button>
+        <button class="btn btn-ghost danger" id="resetBtn">↺ איפוס נתוני הדגמה</button>
+      </div>
+      <article class="casefile" id="casefile"></article>
+    </section>
+
+    <!-- PROS / CONS -->
+    <section class="section">
+      <div class="section-head">
+        <span class="eyebrow">שקיפות גם כלפינו</span>
+        <h2>יתרונות <span class="grad">ומגבלות</span></h2>
+      </div>
+      <div class="pc">
+        <div class="card pc-card pro">
+          <h3>✓ יתרונות</h3>
+          <ul>
+            <li>מוריד עומס מהרשות: דיווחים כפולים מתאחדים לתיק אחד.</li>
+            <li>מעודד דיווח: 72.6% מהמשיבים היו מדווחים אם התהליך היה פחות בירוקרטי.</li>
+            <li>ישים עבור תלמידי תיכון, בלי מימון ובלי כוח פוליטי.</li>
+          </ul>
+        </div>
+        <div class="card pc-card con">
+          <h3>! מגבלות</h3>
+          <ul>
+            <li>תלוי בשיתוף פעולה של הציבור הרחב.</li>
+            <li>פתרון נקודתי לטווח זמן נוכחי.</li>
+            <li>ייתכן שמי שהסכים לדווח באופן תיאורטי לא ידווח בפועל.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section principles">
+      <div class="pr"><b>שלטון החוק</b><p>חוק שאינו נאכף אינו מחייב בפועל. הפער בין דה-יורה לדה-פקטו הוא לב הבעיה.</p></div>
+      <div class="pr"><b>הגבלת השלטון</b><p>מבקר המדינה חשף את הכשל. אזרחים יכולים להמשיך את הפיקוח מלמטה.</p></div>
+      <div class="pr"><b>חופש המידע</b><p>מחיר הוא מידע בסיסי, ובלעדיו הצרכן לא יכול לבחור.</p></div>
+      <div class="pr"><b>שוויון</b><p>מי שנפגע ראשון הוא מי שכל שקל חשוב לו.</p></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>שקוף</span></div>
+    <p>פרויקט הערכה חלופית באזרחות · תווי מחיר על טובין למכירה<br/>בית ספר קציר, רחובות · יב׳3 · 2026</p>
+    <p class="muted">אין קשר רשמי לרשות להגנת הצרכן. לדיווח רשמי ישיר: <a href="https://www.gov.il/he/departments/consumer_protection_and_fair_trade_authority" target="_blank" rel="noopener">אתר הרשות</a></p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
