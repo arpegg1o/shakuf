@@ -9,7 +9,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -24,8 +23,7 @@
     <nav class="nav-links">
       <a href="#how">איך זה עובד</a>
       <a href="#report">דיווח</a>
-      <a href="#dashboard">לוח בקרה</a>
-      <a href="#case">התיק המרוכז</a>
+      <a href="#case">דיווחים שנאספו</a>
       <a href="#why">למה זה חשוב</a>
     </nav>
     <a href="#report" class="btn btn-primary btn-sm">דווחו עכשיו</a>
@@ -41,7 +39,7 @@
           אנחנו מאחדים את כל הדיווחים לתיק אחד מסודר ומעבירים אותו לרשות להגנת הצרכן.</p>
         <div class="hero-cta">
           <a href="#report" class="btn btn-primary btn-lg">📸 דווחו תוך 30 שניות</a>
-          <a href="#dashboard" class="btn btn-ghost btn-lg">צפו בלוח הבקרה</a>
+          <a href="#case" class="btn btn-ghost btn-lg">צפו בדיווחים שנאספו</a>
         </div>
         <div class="hero-trust">
           <div><b>0</b> פרטים אישיים</div>
@@ -71,7 +69,7 @@
               <div class="focus-box"></div>
             </div>
             <div class="ps-field"><span>📍</span> רמי לוי · רחובות, הרצל 120</div>
-            <div class="ps-field"><span>🏷️</span> אין מחיר על המוצר / המדף</div>
+            <div class="ps-field"><span>🧾</span> צילום קבלה (רשות) ✓</div>
             <div class="ps-send">שליחה ✓</div>
           </div>
         </div>
@@ -125,10 +123,10 @@
         <p>הדיווח ישירות לרשות דורש תעודת זהות, כתובת ופרטים רבים, ולכן רוב האנשים מוותרים. 72.6% מהמשיבים בשאלון שלנו אמרו שהיו מדווחים אם התהליך היה פחות בירוקרטי.</p>
       </div>
       <div class="steps">
-        <div class="step"><div class="step-n">1</div><div class="step-ic">📸</div><h3>מצלמים</h3><p>תמונה של המוצר או המדף הלא מסומן, ישר מהטלפון.</p></div>
-        <div class="step"><div class="step-n">2</div><div class="step-ic">📍</div><h3>מסמנים חנות</h3><p>רשת וכתובת הסניף, או מיקום אוטומטי בלחיצה.</p></div>
+        <div class="step"><div class="step-n">1</div><div class="step-ic">📸</div><h3>מצלמים</h3><p>תמונה של המוצר ללא תג מחיר. אפשר להוסיף גם צילום קבלה כדי לחזק את התיק.</p></div>
+        <div class="step"><div class="step-n">2</div><div class="step-ic">📍</div><h3>מסמנים חנות</h3><p>רשת, עיר, כתובת הסניף ותאריך.</p></div>
         <div class="step"><div class="step-n">3</div><div class="step-ic">🔁</div><h3>מאחדים כפילויות</h3><p>דיווחים על אותו סניף ומוצר מתאחדים לתיק אחד. פחות עומס על הרשות.</p></div>
-        <div class="step"><div class="step-n">4</div><div class="step-ic">📁</div><h3>מעבירים לרשות</h3><p>אנחנו מגישים לרשות להגנת הצרכן תיק מסודר, מקובץ לפי סניפים.</p></div>
+        <div class="step"><div class="step-n">4</div><div class="step-ic">📁</div><h3>מעבירים לרשות</h3><p>בסוף תקופת האיסוף אנחנו מגישים לרשות להגנת הצרכן תיק אחד מסודר, מקובץ לפי סניפים.</p></div>
       </div>
     </section>
 
@@ -143,63 +141,66 @@
             <li>אנונימי לחלוטין</li>
             <li>זיהוי אוטומטי של דיווחים כפולים</li>
             <li>מתווסף מיד לתיק המרוכז</li>
+            <li>כל השדות חובה, כדי שכל דיווח יהיה שמיש</li>
           </ul>
-          <div class="privacy-note">🔒 הנתונים בגרסה זו נשמרים במכשיר שלכם בלבד (localStorage) ומשמשים להדגמה.</div>
+          <div class="privacy-note">🔒 בגרסה זו הדיווחים נשמרים במכשיר שבו הוגשו (IndexedDB).</div>
         </div>
 
         <form class="card form" id="reportForm" novalidate>
-          <div class="dropzone" id="dropzone" tabindex="0">
-            <input type="file" id="photo" accept="image/*" capture="environment" hidden />
-            <div class="dz-empty" id="dzEmpty">
-              <div class="dz-ic">📷</div>
-              <b>צלמו או גררו תמונה לכאן</b>
-              <small>JPG / PNG · התמונה נדחסת אוטומטית</small>
+          <div class="period" id="periodBox"></div>
+
+          <div class="photos">
+            <div class="photo-slot">
+              <span class="slot-label">תמונת המוצר <em class="req">חובה</em></span>
+              <div class="dropzone" data-slot="product" tabindex="0" role="button" aria-label="העלאת תמונת המוצר">
+                <input type="file" accept="image/*" hidden />
+                <div class="dz-empty"><div class="dz-ic">📷</div><b>המוצר ללא תג מחיר</b><small>צלמו או גררו תמונה</small></div>
+                <img alt="" hidden />
+                <button type="button" class="dz-clear" hidden aria-label="הסרת תמונה">✕</button>
+              </div>
             </div>
-            <img id="dzPreview" alt="" hidden />
-            <button type="button" class="dz-clear" id="dzClear" hidden aria-label="הסרת תמונה">✕</button>
+            <div class="photo-slot">
+              <span class="slot-label">צילום קבלה <em class="opt">רשות · מחזק את התיק</em></span>
+              <div class="dropzone" data-slot="receipt" tabindex="0" role="button" aria-label="העלאת צילום קבלה">
+                <input type="file" accept="image/*" hidden />
+                <div class="dz-empty"><div class="dz-ic">🧾</div><b>קבלה מהקופה</b><small>לא חובה</small></div>
+                <img alt="" hidden />
+                <button type="button" class="dz-clear" hidden aria-label="הסרת תמונה">✕</button>
+              </div>
+            </div>
           </div>
 
           <div class="row">
             <label class="field">
-              <span>רשת</span>
+              <span>רשת <em class="req">*</em></span>
               <select id="chain" required>
                 <option value="" disabled selected>בחרו רשת…</option>
               </select>
             </label>
             <label class="field">
-              <span>עיר</span>
-              <input id="city" list="cities" placeholder="למשל: רחובות" required />
+              <span>עיר <em class="req">*</em></span>
+              <input id="city" list="cities" placeholder="למשל: רחובות" required maxlength="40" />
               <datalist id="cities"></datalist>
             </label>
           </div>
 
-          <label class="field">
-            <span>כתובת הסניף</span>
-            <div class="with-btn">
-              <input id="address" placeholder="רחוב ומספר" required />
-              <button type="button" class="btn btn-ghost btn-sm" id="geoBtn">📍 המיקום שלי</button>
-            </div>
-          </label>
-
-          <label class="field">
-            <span>שם המוצר</span>
-            <input id="product" placeholder="למשל: חלב 3% 1 ליטר" required />
-          </label>
-
-          <div class="field">
-            <span>סוג ההפרה</span>
-            <div class="chips" id="violation">
-              <label><input type="radio" name="v" value="none" checked /><span>אין מחיר בכלל</span></label>
-              <label><input type="radio" name="v" value="hidden" /><span>מחיר לא נראה לעין</span></label>
-              <label><input type="radio" name="v" value="mismatch" /><span>פער מדף / קופה</span></label>
-              <label><input type="radio" name="v" value="partial" /><span>מחיר חלקי (ללא מחיר ליחידה)</span></label>
-            </div>
+          <div class="row">
+            <label class="field">
+              <span>כתובת הסניף <em class="req">*</em></span>
+              <input id="address" placeholder="רחוב ומספר" required maxlength="80" />
+            </label>
+            <label class="field">
+              <span>תאריך <em class="req">*</em></span>
+              <input id="date" type="date" required />
+            </label>
           </div>
 
-          <div class="row" id="mismatchRow" hidden>
-            <label class="field"><span>מחיר במדף (₪)</span><input id="shelfPrice" type="number" step="0.01" min="0" /></label>
-            <label class="field"><span>מחיר בקופה (₪)</span><input id="checkoutPrice" type="number" step="0.01" min="0" /></label>
-          </div>
+          <label class="field">
+            <span>שם המוצר <em class="req">*</em></span>
+            <input id="product" placeholder="למשל: חלב 3% 1 ליטר" required maxlength="80" />
+          </label>
+
+          <div class="viol-fixed">🏷️ <b>סוג ההפרה:</b> מוצר ללא סימון מחיר כלל (סעיף 17ב׳ לחוק הגנת הצרכן)</div>
 
           <div class="form-err" id="formErr" hidden></div>
           <button class="btn btn-primary btn-lg btn-block" type="submit" id="submitBtn">שליחת דיווח אנונימי</button>
@@ -207,54 +208,28 @@
       </div>
     </section>
 
-    <!-- DASHBOARD -->
-    <section class="section" id="dashboard">
+    <!-- CASE FILE -->
+    <section class="section" id="case">
       <div class="section-head">
-        <span class="eyebrow">לוח בקרה</span>
-        <h2>מה קורה <span class="grad">בשטח</span></h2>
-        <p>כל דיווח מופיע כאן מיד. דיווחים על אותו סניף ואותו מוצר מתאחדים, כך שהרשות מקבלת כל הפרה פעם אחת עם מספר האישורים שלה.</p>
+        <span class="eyebrow">דיווחים שנאספו</span>
+        <h2>התלונות <span class="grad">הנוכחיות</span></h2>
+        <p>כל הדיווחים שהתקבלו בתקופת האיסוף. דיווחים על אותו מוצר באותו סניף מתאחדים לרשומה אחת עם מספר האישורים שלה. בסוף התקופה התיק המרוכז מוגש לרשות להגנת הצרכן.</p>
       </div>
 
       <div class="kpis">
         <div class="kpi"><small>דיווחים שהתקבלו</small><b id="kTotal">0</b></div>
         <div class="kpi"><small>הפרות ייחודיות</small><b id="kUnique">0</b></div>
-        <div class="kpi accent"><small>כפילויות שנחסכו מהרשות</small><b id="kDupes">0</b></div>
-        <div class="kpi"><small>סניפים מדווחים</small><b id="kStores">0</b></div>
+        <div class="kpi accent"><small>כפילויות שאוחדו</small><b id="kDupes">0</b></div>
+        <div class="kpi"><small>סניפים</small><b id="kStores">0</b></div>
       </div>
 
-      <div class="dash-grid">
-        <div class="card map-card">
-          <div class="card-head"><h3>מפת הפרות</h3><span class="live"><span class="dot"></span> חי</span></div>
-          <div id="map"></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3>לפי רשת</h3></div>
-          <div class="hbars" id="chainBars"></div>
-          <div class="card-head mt"><h3>לפי סוג הפרה</h3></div>
-          <div class="donut-wrap">
-            <svg viewBox="0 0 42 42" class="donut" id="donut"></svg>
-            <ul class="legend" id="legend"></ul>
-          </div>
-        </div>
-        <div class="card feed-card">
-          <div class="card-head"><h3>דיווחים אחרונים</h3></div>
-          <ul class="feed" id="feed"></ul>
-        </div>
-      </div>
-    </section>
+      <div class="reports" id="reportsList"></div>
 
-    <!-- CASE FILE -->
-    <section class="section" id="case">
-      <div class="section-head">
-        <span class="eyebrow">התיק המרוכז</span>
-        <h2>מוכן <span class="grad">להגשה לרשות</span></h2>
-        <p>התיק נבנה אוטומטית מכל הדיווחים, מקובץ לפי סניף וממוין לפי חומרה. אפשר לייצא ל-PDF או ל-CSV ולצרף לפנייה הרשמית.</p>
-      </div>
       <div class="case-actions">
-        <button class="btn btn-primary" id="printBtn">🖨️ ייצוא תיק ל-PDF</button>
+        <button class="btn btn-primary" id="printBtn">🖨️ ייצוא התיק המרוכז ל-PDF</button>
         <button class="btn btn-ghost" id="csvBtn">⬇️ הורדת CSV</button>
         <button class="btn btn-ghost" id="mailBtn">✉️ טיוטת פנייה לרשות</button>
-        <button class="btn btn-ghost danger" id="resetBtn">↺ איפוס נתוני הדגמה</button>
+        <button class="btn btn-ghost danger" id="resetBtn">🗑️ מחיקת כל הדיווחים</button>
       </div>
       <article class="casefile" id="casefile"></article>
     </section>
@@ -302,7 +277,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
