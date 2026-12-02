@@ -10,29 +10,40 @@
   const CITIES = ['רחובות', 'נס ציונה', 'תל אביב', 'ירושלים', 'חיפה', 'ראשון לציון', 'באר שבע', 'פתח תקווה', 'אשדוד', 'נתניה', 'מודיעין', 'יבנה', 'חולון', 'רמת גן', 'כפר סבא'];
   const VIOLATION = 'מוצר ללא סימון מחיר כלל';
 
-  /* ---------- storage (IndexedDB: room for photos) ---------- */
-  const DB = (() => {
-    let p;
-    const open = () => p || (p = new Promise((res, rej) => {
-      const r = indexedDB.open('shakuf', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('reports', { keyPath: 'id' });
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    }));
-    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
-      const t = db.transaction('reports', mode), s = t.objectStore('reports');
-      const out = fn(s);
-      t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
-      t.onerror = () => rej(t.error);
-      t.onabort = () => rej(t.error);
-    }));
-    return {
-      all: () => tx('readonly', s => s.getAll()),
-      put: r => tx('readwrite', s => s.put(r)),
-      del: id => tx('readwrite', s => s.delete(id)),
-      clear: () => tx('readwrite', s => s.clear())
-    };
-  })();
+  /* ---------- storage (Supabase: shared Postgres DB + photo bucket) ---------- */
+  const CFG = window.SHAKUF_CONFIG || {};
+  const sb = window.supabase && CFG.url ? window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: false } }) : null;
+  const photoUrl = path => path ? sb.storage.from('photos').getPublicUrl(path).data.publicUrl : null;
+  const fromRow = r => ({
+    id: r.id, chain: r.chain, city: r.city, address: r.address, product: r.product, date: r.seen_date,
+    submitted: Date.parse(r.created_at), photo: photoUrl(r.photo_path), receipt: photoUrl(r.receipt_path),
+    photoPath: r.photo_path, receiptPath: r.receipt_path
+  });
+  const DB = {
+    async all() {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('reports').select('*').order('created_at', { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        out.push(...data.map(fromRow));
+        if (data.length < 1000) return out;
+      }
+    },
+    async add(r, productBlob, receiptBlob) {
+      const id = crypto.randomUUID(), base = `reports/${id}/`;
+      const up = async (name, blob) => {
+        const { error } = await sb.storage.from('photos').upload(base + name, blob, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw error;
+        return base + name;
+      };
+      const photo_path = await up('product.jpg', productBlob);
+      const receipt_path = receiptBlob ? await up('receipt.jpg', receiptBlob) : null;
+      const row = { id, chain: r.chain, city: r.city, address: r.address, product: r.product, seen_date: r.date, photo_path, receipt_path };
+      const { error } = await sb.from('reports').insert(row);
+      if (error) throw error;
+      return fromRow({ ...row, created_at: new Date().toISOString() });
+    }
+  };
   let reports = [];
 
   /* ---------- helpers ---------- */
@@ -128,14 +139,15 @@
       const max = 1100, s = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.78));
+      URL.revokeObjectURL(url);
+      c.toBlob(blob => blob ? res({ url: URL.createObjectURL(blob), blob }) : rej(new Error('encode failed')), 'image/jpeg', 0.8);
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
     img.src = url;
   });
   $$('.dropzone[data-slot]').forEach(dz => {
     const slot = dz.dataset.slot, input = $('input', dz), img = $('img', dz), empty = $('.dz-empty', dz), clr = $('.dz-clear', dz);
-    const set = d => { photos[slot] = d; img.src = d || ''; img.hidden = !d; clr.hidden = !d; empty.hidden = !!d; if (d) dz.classList.remove('err'); };
+    const set = d => { if (photos[slot]) URL.revokeObjectURL(photos[slot].url); photos[slot] = d; img.src = d ? d.url : ''; img.hidden = !d; clr.hidden = !d; empty.hidden = !!d; if (d) dz.classList.remove('err'); };
     const load = f => compress(f).then(set).catch(() => toast('⚠️ הקובץ אינו תמונה תקינה'));
     dz._set = set;
     dz.addEventListener('click', e => { if (!e.target.closest('.dz-clear')) input.click(); });
@@ -174,16 +186,18 @@
     }
     err.hidden = true;
 
-    const r = {
-      id: 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      chain: $('#chain').value, city: $('#city').value.trim(), address: $('#address').value.trim(),
-      product: $('#product').value.trim(), date: d, violation: VIOLATION,
-      photo: photos.product, receipt: photos.receipt, submitted: Date.now()
-    };
-    const dupes = reports.filter(x => keyOf(x) === keyOf(r)).length;
-    try { await DB.put(r); } catch {
-      err.innerHTML = '<b>שגיאה בשמירה.</b> ייתכן שאין מספיק מקום באחסון הדפדפן.'; err.hidden = false; return;
+    const btn = $('#submitBtn'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = '⏳ שולח…';
+    const input = { chain: $('#chain').value, city: $('#city').value.trim(), address: $('#address').value.trim(), product: $('#product').value.trim(), date: d };
+    const dupes = reports.filter(x => keyOf(x) === keyOf(input)).length;
+    let r;
+    try { r = await DB.add(input, photos.product.blob, photos.receipt?.blob); }
+    catch (ex) {
+      console.error(ex);
+      err.innerHTML = '<b>הדיווח לא נשלח.</b> ' + (navigator.onLine ? 'אירעה שגיאה בשרת, נסו שוב בעוד רגע.' : 'אין חיבור לאינטרנט.');
+      err.hidden = false; btn.disabled = false; btn.textContent = label; return;
     }
+    btn.disabled = false; btn.textContent = label;
     reports.push(r);
     lastNew = keyOf(r);
     render(); confetti();
@@ -213,7 +227,6 @@
           <small>📅 ${dates.length > 1 ? `${fmtDate(dates[0])} – ${fmtDate(dates.at(-1))}` : fmtDate(dates[0])}</small>
           <div class="tags"><span class="badge warn">ללא מחיר</span>${c.reports.length > 1 ? `<span class="badge">🔁 ${c.reports.length} אישורים</span>` : ''}${c.receipts.length ? `<span class="badge">🧾 קבלה</span>` : ''}</div>
         </div>
-        <button class="del" data-key="${esc(c.key)}" title="מחיקת הרשומה" aria-label="מחיקה">✕</button>
       </div>`;
     }).join('') : `<div class="empty"><div class="dz-ic">📭</div><b>עדיין לא התקבלו דיווחים</b><p>הדיווח הראשון שיישלח יופיע כאן ויתווסף לתיק המרוכז.</p><a href="#report" class="btn btn-primary">לדיווח הראשון</a></div>`;
 
@@ -223,12 +236,6 @@
   $('#reportsList').addEventListener('click', async e => {
     const img = e.target.closest('.imgs img');
     if (img) { const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${img.src}" alt="">`; lb.onclick = () => lb.remove(); document.body.append(lb); return; }
-    const del = e.target.closest('.del');
-    if (!del || !confirm('למחוק את הרשומה הזו (כולל כל האישורים שלה)?')) return;
-    const gone = reports.filter(r => keyOf(r) === del.dataset.key);
-    await Promise.all(gone.map(r => DB.del(r.id)));
-    reports = reports.filter(r => keyOf(r) !== del.dataset.key);
-    lastNew = null; render(); toast('🗑️ הרשומה נמחקה');
   });
 
   function renderCase(cs, stores) {
@@ -284,9 +291,31 @@
       `\n\nהתיק המלא, כולל תמונות, מצורף כקובץ PDF.\n\nבברכה,\nצוות "שקוף", בית ספר קציר, רחובות`;
     location.href = `mailto:?subject=${encodeURIComponent('תיק מרוכז: מוצרים ללא סימון מחיר')}&body=${encodeURIComponent(body)}`;
   });
-  $('#resetBtn').addEventListener('click', async () => {
-    if (!reports.length || !confirm('למחוק את כל הדיווחים שנאספו? לא ניתן לבטל.')) return;
-    await DB.clear(); reports = []; lastNew = null; render(); toast('🗑️ כל הדיווחים נמחקו');
+  $('#zipBtn').addEventListener('click', async () => {
+    if (!reports.length) return toast('אין עדיין דיווחים לייצוא');
+    if (!window.JSZip) return toast('⚠️ רכיב ה-ZIP לא נטען');
+    const btn = $('#zipBtn'), label = btn.textContent;
+    btn.disabled = true;
+    try {
+      await refresh();
+      const zip = new JSZip(), safe = s => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
+      const rows = [['מס׳ דיווח', 'נשלח', 'תאריך', 'רשת', 'עיר', 'כתובת', 'מוצר', 'סוג הפרה', 'תמונת מוצר', 'צילום קבלה']];
+      let done = 0;
+      for (const r of reports) {
+        const dir = `${safe(r.chain + ' - ' + r.address + ', ' + r.city)}/${r.date}_${safe(r.product)}_${r.id.slice(0, 8)}`;
+        for (const [k, u] of [['product', r.photo], ['receipt', r.receipt]]) {
+          if (!u) continue;
+          const res = await fetch(u); if (res.ok) zip.file(`${dir}/${k}.jpg`, await res.blob());
+        }
+        rows.push([r.id, new Date(r.submitted).toISOString(), r.date, r.chain, r.city, r.address, r.product, VIOLATION, `${dir}/product.jpg`, r.receipt ? `${dir}/receipt.jpg` : '']);
+        btn.textContent = `⏳ ${++done}/${reports.length}`;
+      }
+      zip.file('all-reports.csv', '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'));
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `shakuf-${PERIOD.start}_${PERIOD.end}.zip`; a.click();
+      toast('📦 הקובץ ירד: כל הדיווחים והתמונות');
+    } catch (ex) { console.error(ex); toast('⚠️ הייצוא נכשל, נסו שוב'); }
+    btn.disabled = false; btn.textContent = label;
   });
 
   /* ---------- confetti ---------- */
@@ -305,7 +334,15 @@
   }
 
   /* ---------- boot ---------- */
-  try { localStorage.removeItem('shakuf.reports.v1'); localStorage.removeItem('shakuf.reports.v2'); } catch {}
+  async function refresh() {
+    const all = await DB.all();
+    const changed = all.length !== reports.length || all.some((r, i) => r.id !== reports[i]?.id);
+    if (changed) { reports = all; render(); }
+  }
   renderPeriod();
-  DB.all().then(all => { reports = all || []; render(); }).catch(() => { render(); toast('⚠️ אחסון הדפדפן אינו זמין'); });
+  if (!sb) { render(); toast('⚠️ השרת אינו מוגדר'); }
+  else {
+    refresh().catch(ex => { console.error(ex); render(); toast('⚠️ לא ניתן לטעון את הדיווחים מהשרת'); });
+    setInterval(() => document.visibilityState === 'visible' && refresh().catch(() => {}), 30000);
+  }
 })();

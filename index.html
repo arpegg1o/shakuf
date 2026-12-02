@@ -143,7 +143,7 @@
             <li>מתווסף מיד לתיק המרוכז</li>
             <li>כל השדות חובה, כדי שכל דיווח יהיה שמיש</li>
           </ul>
-          <div class="privacy-note">🔒 בגרסה זו הדיווחים נשמרים במכשיר שבו הוגשו (IndexedDB).</div>
+          <div class="privacy-note">🔒 לא נשמר שום פרט מזהה: לא שם, לא טלפון ולא כתובת IP. נשמרים רק פרטי החנות, המוצר, התאריך והתמונות.</div>
         </div>
 
         <form class="card form" id="reportForm" novalidate>
@@ -229,7 +229,7 @@
         <button class="btn btn-primary" id="printBtn">🖨️ ייצוא התיק המרוכז ל-PDF</button>
         <button class="btn btn-ghost" id="csvBtn">⬇️ הורדת CSV</button>
         <button class="btn btn-ghost" id="mailBtn">✉️ טיוטת פנייה לרשות</button>
-        <button class="btn btn-ghost danger" id="resetBtn">🗑️ מחיקת כל הדיווחים</button>
+        <button class="btn btn-ghost" id="zipBtn">📦 הורדת כל הדיווחים + תמונות (ZIP)</button>
       </div>
       <article class="casefile" id="casefile"></article>
     </section>
@@ -277,6 +277,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
